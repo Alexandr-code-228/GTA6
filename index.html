@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GTA VI — Vice City: Коч Братан & Перерождение</title>
+    <style>
+        body {
+            margin: 0; overflow: hidden; background: #000;
+            font-family: 'Segoe UI', sans-serif;
+            user-select: none; -webkit-user-select: none; touch-action: none;
+        }
+        #hud {
+            position: absolute; top: 12px; left: 12px; color: #fff;
+            background: rgba(15, 10, 30, 0.82); padding: 10px 15px;
+            border-left: 4px solid #ff007f; border-radius: 8px;
+            backdrop-filter: blur(10px); box-shadow: 0 0 20px rgba(255, 0, 127, 0.4);
+            pointer-events: none; z-index: 10; font-size: 13px;
+        }
+        h1 { margin: 0 0 6px 0; font-size: 15px; letter-spacing: 1px; color: #ff66b2; text-transform: uppercase; }
+        .stat { margin: 3px 0; }
+        .badge { color: #00ffcc; font-weight: bold; }
+        .gold-txt { color: #ffd700; font-weight: bold; }
+        .cash-txt { color: #4dff88; font-weight: bold; }
+        .rebirth-txt { color: #ff66ff; font-weight: bold; }
+
+        /* Кнопки справа вверху */
+        #top-actions {
+            position: absolute; top: 12px; right: 12px;
+            display: flex; flex-direction: column; gap: 8px; z-index: 25;
+        }
+        .action-btn {
+            background: linear-gradient(135deg, #2b1055, #7597de);
+            border: 2px solid #ffd700; color: #fff;
+            padding: 10px 14px; border-radius: 10px;
+            font-weight: bold; font-size: 13px; cursor: pointer;
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
+            text-align: center;
+        }
+        .action-btn.shop {
+            background: linear-gradient(135deg, #1a0b2e, #ff007f);
+            border-color: #00ffcc;
+            box-shadow: 0 0 15px rgba(0, 255, 204, 0.4);
+        }
+        .action-btn:active { transform: scale(0.95); }
+
+        /* Модальное окно Гаража / Улучшений */
+        #modal {
+            display: none; position: fixed; inset: 0;
+            background: rgba(5, 2, 15, 0.88); z-index: 50;
+            align-items: center; justify-content: center; padding: 15px;
+        }
+        #modal-box {
+            background: #160c28; border: 2px solid #00ffcc; border-radius: 14px;
+            max-width: 410px; width: 100%; padding: 16px; color: #fff;
+            box-shadow: 0 0 30px rgba(0, 255, 204, 0.35);
+            max-height: 90vh; overflow-y: auto;
+        }
+        #modal-box h2 { margin: 0 0 8px 0; color: #00ffcc; font-size: 17px; }
+        .item {
+            background: rgba(255, 255, 255, 0.06); padding: 9px 10px;
+            border-radius: 8px; margin-bottom: 8px;
+            display: flex; justify-content: space-between; align-items: center; gap: 10px;
+        }
+        .item-info { font-size: 12px; }
+        .item-title { font-weight: bold; font-size: 13px; color: #ffd700; }
+        .buy-btn {
+            background: #00cc88; border: none; color: #05100a;
+            font-weight: bold; padding: 8px 11px; border-radius: 6px;
+            cursor: pointer; white-space: nowrap; font-size: 12px;
+        }
+        .buy-btn:disabled { background: #444; color: #999; cursor: default; }
+
+        /* Кнопка Перерождения */
+        #rebirth-section {
+            margin-top: 10px; padding: 10px; border-radius: 10px;
+            background: linear-gradient(135deg, rgba(140, 0, 255, 0.2), rgba(255, 0, 127, 0.2));
+            border: 1px solid #ff66ff; text-align: center;
+        }
+        #rebirth-btn {
+            width: 100%; padding: 10px; margin-top: 6px;
+            background: linear-gradient(90deg, #b300ff, #ff007f);
+            border: none; color: #fff; font-weight: bold; font-size: 13px;
+            border-radius: 8px; cursor: pointer;
+            box-shadow: 0 0 15px rgba(255, 0, 127, 0.5);
+        }
+        #rebirth-btn:disabled {
+            background: #332940; color: #776b85; box-shadow: none; cursor: default;
+        }
+
+        /* Кнопки сохранения и сброса */
+        .save-controls {
+            display: flex; gap: 8px; margin-top: 10px;
+        }
+        .save-btn {
+            flex: 1; padding: 9px; border-radius: 8px; border: 1px solid #00ffcc;
+            background: rgba(0, 255, 204, 0.15); color: #00ffcc;
+            font-weight: bold; font-size: 12px; cursor: pointer;
+        }
+        .reset-btn {
+            flex: 1; padding: 9px; border-radius: 8px; border: 1px solid #ff4444;
+            background: rgba(255, 68, 68, 0.15); color: #ff6666;
+            font-weight: bold; font-size: 12px; cursor: pointer;
+        }
+        .save-btn:active, .reset-btn:active { transform: scale(0.96); }
+
+        #close-modal {
+            width: 100%; padding: 10px; background: #2d1b4e; border: 1px solid #ff007f;
+            color: #fff; font-weight: bold; border-radius: 8px; margin-top: 8px; cursor: pointer;
+        }
+
+        /* Уведомление по центру */
+        #toast {
+            position: absolute; top: 32%; left: 50%; transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.88); border: 1px solid #ffd700;
+            color: #ffd700; padding: 9px 18px; border-radius: 20px;
+            font-weight: bold; font-size: 14px; pointer-events: none;
+            opacity: 0; transition: opacity 0.25s; z-index: 60; text-align: center;
+        }
+
+        /* Сенсорные кнопки для телефона */
+        .touch-group {
+            position: absolute; bottom: 22px; display: flex; gap: 14px; z-index: 20;
+        }
+        #steer-controls { left: 18px; }
+        #pedal-controls { right: 18px; }
+
+        .btn {
+            width: 66px; height: 66px; border-radius: 50%;
+            background: rgba(20, 10, 35, 0.65);
+            border: 2px solid #ff007f; color: #fff;
+            font-size: 22px; font-weight: bold;
+            display: flex; align-items: center; justify-content: center;
+            backdrop-filter: blur(6px);
+            box-shadow: 0 0 15px rgba(255, 0, 127, 0.35);
+        }
+        .btn.gas { border-color: #00ffcc; box-shadow: 0 0 15px rgba(0, 255, 204, 0.35); }
+        .btn.brake { border-color: #ff4444; box-shadow: 0 0 15px rgba(255, 68, 68, 0.35); }
+        .btn:active, .btn.pressed { transform: scale(0.92); background: rgba(255, 0, 127, 0.45); }
+        .btn.gas:active, .btn.gas.pressed { background: rgba(0, 255, 204, 0.4); }
+    </style>
+</head>
+<body>
+
+<div id="hud">
+    <h1>GTA VI: Vice City</h1>
+    <div class="stat">🟡 Голда: <span class="gold-txt" id="gold-val">0</span></div>
+    <div class="stat">💵 Бабки: <span class="cash-txt" id="cash-val">0 $</span></div>
+    <div class="stat">🔮 Множитель: <span class="rebirth-txt" id="mult-val">X1</span> (Перерожд.: <span id="rebirth-count">0</span>)</div>
+    <div class="stat">🏎️ Тачка: <span class="badge" id="car-skin-name">Vice Crimson</span></div>
+    <div class="stat">🟢 Онлайн: <span class="badge" id="online">11 111 000 000 000</span></div>
+    <div class="stat">🛡️ Античит: <span class="badge">АКТИВЕН (0 читеров)</span></div>
+</div>
+
+<div id="top-actions">
+    <button class="action-btn" id="exchange-btn">💪 Сдать голду Коч Братан'у<br><small>(1 Голда = <span id="rate-val">10</span> $)</small></button>
+    <button class="action-btn shop" id="open-shop">🔧 Приборы / Сохранение</button>
+</div>
+
+<div id="toast"></div>
+
+<!-- Окно улучшения приборов, перерождения и сохранения -->
+<div id="modal">
+    <div id="modal-box">
+        <h2>🔧 Приборы (Макс. уровень: 20)</h2>
+        <div style="margin-bottom: 8px; font-size: 13px;">Твои бабки: <span class="cash-txt" id="modal-cash">0 $</span></div>
+
+        <div class="item">
+            <div class="item-info">
+                <div class="item-title">📡 Сканер-детектор (Ур. <span id="lvl-scanner">1</span>/20)</div>
+                <div>Больше голды за каждый слиток (+1 за ур.)</div>
+            </div>
+            <button class="buy-btn" id="buy-scanner">50 $</button>
+        </div>
+
+        <div class="item">
+            <div class="item-info">
+                <div class="item-title">🧲 Неоновый магнит (Ур. <span id="lvl-magnet">1</span>/20)</div>
+                <div>Притягивает голду с соседних полос</div>
+            </div>
+            <button class="buy-btn" id="buy-magnet">80 $</button>
+        </div>
+
+        <div class="item">
+            <div class="item-info">
+                <div class="item-title">⛏️ Авто-майнер (Ур. <span id="lvl-miner">0</span>/20)</div>
+                <div>Пассивно добывает голду каждую секунду</div>
+            </div>
+            <button class="buy-btn" id="buy-miner">120 $</button>
+        </div>
+
+        <div class="item">
+            <div class="item-info">
+                <div class="item-title">🤝 Уважение Коч Братана (Ур. <span id="lvl-bro">1</span>/20)</div>
+                <div>Выгоднее курс обмена (+5 $ за голду)</div>
+            </div>
+            <button class="buy-btn" id="buy-bro">150 $</button>
+        </div>
+
+        <!-- Блок Перерождения -->
+        <div id="rebirth-section">
+            <div style="font-size: 13px; font-weight: bold; color: #ff99ff;">🔮 ПЕРЕРОЖДЕНИЕ + СКИН ТАЧКИ</div>
+            <div style="font-size: 11px; color: #ddd; margin-top: 3px;">
+                Прокачай все 4 прибора до <b>20 уровня</b>, чтобы переродиться.<br>
+                Награда: <b>+X0,5</b> к голде (<span class="rebirth-txt" id="next-mult">X1,5</span>) и новый тюнинг:<br>
+                <span style="color: #00ffcc; font-weight: bold;" id="next-skin-name">Cyber Cyan</span>
+            </div>
+            <button id="rebirth-btn" disabled>Нужен 20 ур. всех приборов</button>
+        </div>
+
+        <!-- Управление сохранением -->
+        <div class="save-controls">
+            <button class="save-btn" id="manual-save-btn">💾 Сохранить игру</button>
+            <button class="reset-btn" id="reset-game-btn">🗑️ Начать заново</button>
+        </div>
+
+        <button id="close-modal">Вернуться на трассу</button>
+    </div>
+</div>
+
+<!-- Сенсорное управление -->
+<div id="steer-controls" class="touch-group">
+    <div class="btn" id="btn-left">◀</div>
+    <div class="btn" id="btn-right">▶</div>
+</div>
+
+<div id="pedal-controls" class="touch-group">
+    <div class="btn brake" id="btn-brake">▼</div>
+    <div class="btn gas" id="btn-gas">▲</div>
+</div>
+
+<script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+    }
+</script>
+
+<script type="module">
+    import * as THREE from 'three';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+    const MAX_LVL = 20;
+    const SAVE_KEY = 'gta6_koch_save_v1';
+
+    const CAR_SKINS = [
+        { name: 'Vice Crimson (Базовый)', body: 0xff0055, neon: 0x00ffff, emissive: 0x000000, metalness: 0.9, roughness: 0.1 },
+        { name: 'Cyber Cyan (1 перерожд.)', body: 0x0088ff, neon: 0xff00ff, emissive: 0x001133, metalness: 0.92, roughness: 0.08 },
+        { name: 'Toxic Emerald (2 перерожд.)', body: 0x00ff66, neon: 0xffff00, emissive: 0x002211, metalness: 0.92, roughness: 0.08 },
+        { name: 'Ultraviolet Phantom (3 перерожд.)', body: 0x7700ff, neon: 0x00ffcc, emissive: 0x220044, metalness: 0.95, roughness: 0.06 },
+        { name: 'Golden Boss (4 перерожд.)', body: 0xffcc00, neon: 0xff2200, emissive: 0x332200, metalness: 1.0, roughness: 0.05 },
+        { name: 'White Diamond (5 перерожд.)', body: 0xffffff, neon: 0x00f0ff, emissive: 0x1a1a2e, metalness: 0.95, roughness: 0.04 },
+        { name: 'Chameleon Hypercar (6+ перерожд.)', body: 0xff00aa, neon: 0x00ffaa, emissive: 0x220022, metalness: 1.0, roughness: 0.03, rainbow: true }
+    ];
+
+    function getSkinByRebirth(rebirthCount) {
+        return CAR_SKINS[Math.min(rebirthCount, CAR_SKINS.length - 1)];
+    }
+
+    // --- СОСТОЯНИЕ ИГРЫ И СОХРАНЕНИЕ ---
+    const defaultState = {
+        gold: 0,
+        cash: 0,
+        scannerLvl: 1,
+        magnetLvl: 1,
+        minerLvl: 0,
+        broLvl: 1,
+        rebirths: 0
+    };
+
+    let state = { ...defaultState };
+    try {
+        const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+        if (saved) state = { ...defaultState, ...saved };
+    } catch (e) {}
+
+    function saveGame(showMessage = false) {
+        try {
+            localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+            if (showMessage) {
+                showToast('💾 Прогресс успешно сохранён!');
+            }
+        } catch (e) {
+            if (showMessage) {
+                showToast('⚠️ Браузер блокирует сохранение (попробуй вне инкогнито)');
+            }
+        }
+    }
+
+    function getCost(type) {
+        if (type === 'scanner') return Math.round(50 * Math.pow(1.45, state.scannerLvl - 1));
+        if (type === 'magnet') return Math.round(80 * Math.pow(1.45, state.magnetLvl - 1));
+        if (type === 'miner') return Math.round(120 * Math.pow(1.45, state.minerLvl));
+        if (type === 'bro') return Math.round(150 * Math.pow(1.45, state.broLvl - 1));
+        return 100;
+    }
+
+    function getGoldMultiplier() {
+        return 1 + state.rebirths * 0.5;
+    }
+
+    function formatMult(val) {
+        return 'X' + Number(val.toFixed(1)).toString().replace('.', ',');
+    }
+
+    function showToast(text) {
+        const toast = document.getElementById('toast');
+        toast.innerText = text;
+        toast.style.opacity = '1';
+        clearTimeout(window.toastTimer);
+        window.toastTimer = setTimeout(() => { toast.style.opacity = '0'; }, 2400);
+    }
+
+    // --- 3D СЦЕНА THREE.JS ---
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0xff5e7e, 0.012);
+
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.2;
+    document.body.appendChild(renderer.domElement);
+
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.3, 0.4, 0.85);
+    composer.addPass(bloomPass);
+
+    // Солнце и освещение
+    const sun = new THREE.Mesh(
+        new THREE.SphereGeometry(25, 32, 32),
+        new THREE.MeshBasicMaterial({ color: 0xffaa00 })
+    );
+    sun.position.set(0, 35, -250);
+    scene.add(sun);
+
+    scene.add(new THREE.AmbientLight(0xff77aa, 1.2));
+    const dirLight = new THREE.DirectionalLight(0xffcc88, 2.5);
+    dirLight.position.set(10, 50, -100);
+    scene.add(dirLight);
+
+    // Дорога
+    const road = new THREE.Mesh(
+        new THREE.PlaneGeometry(30, 1000),
+        new THREE.MeshStandardMaterial({ color: 0x111118, roughness: 0.15, metalness: 0.8 })
+    );
+    road.rotation.x = -Math.PI / 2;
+    scene.add(road);
+
+    const line = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.4, 1000),
+        new THREE.MeshBasicMaterial({ color: 0x00ffff })
+    );
+    line.rotation.x = -Math.PI / 2;
+    line.position.y = 0.02;
+    scene.add(line);
+
+    // Здания Вайс-Сити
+    const buildings = [];
+    for (let i = -400; i < 100; i += 25) {
+        [-22, 22].forEach((xPos) => {
+            const h = 15 + Math.random() * 35;
+            const building = new THREE.Mesh(
+                new THREE.BoxGeometry(12, h, 14),
+                new THREE.MeshStandardMaterial({ color: 0x1a0b2e, roughness: 0.2, metalness: 0.7 })
+            );
+            building.position.set(xPos, h / 2, i);
+
+            const neon = new THREE.Mesh(
+                new THREE.BoxGeometry(12.2, 0.5, 14.2),
+                new THREE.MeshBasicMaterial({ color: Math.random() > 0.5 ? 0xff007f : 0x00f0ff })
+            );
+            neon.position.y = h / 2 - 2;
+            building.add(neon);
+
+            scene.add(building);
+            buildings.push(building);
+        });
+    }
+
+    // Спорткар игрока
+    const car = new THREE.Group();
+    const bodyMat = new THREE.MeshStandardMaterial({
+        color: 0xff0055,
+        metalness: 0.9,
+        roughness: 0.1
+    });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.7, 4.5), bodyMat);
+    body.position.y = 0.6;
+    car.add(body);
+
+    const cabin = new THREE.Mesh(
+        new THREE.BoxGeometry(1.8, 0.5, 2.2),
+        new THREE.MeshStandardMaterial({ color: 0x050510, metalness: 1, roughness: 0 })
+    );
+    cabin.position.set(0, 1.15, -0.2);
+    car.add(cabin);
+
+    const underglow = new THREE.PointLight(0x00ffff, 10, 12);
+    underglow.position.set(0, 0.3, 0);
+    car.add(underglow);
+
+    const neonStripMat = new THREE.MeshBasicMaterial({ color: 0x00ffff });
+    const neonStrip = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.08, 4.65), neonStripMat);
+    neonStrip.position.set(0, 0.24, 0);
+    car.add(neonStrip);
+
+    const tailLight = new THREE.Mesh(
+        new THREE.BoxGeometry(1.9, 0.2, 0.1),
+        new THREE.MeshBasicMaterial({ color: 0xff0000 })
+    );
+    tailLight.position.set(0, 0.7, 2.26);
+    car.add(tailLight);
+    scene.add(car);
+
+    function applyCarAppearance() {
+        const skin = getSkinByRebirth(state.rebirths);
+        bodyMat.color.setHex(skin.body);
+        bodyMat.emissive.setHex(skin.emissive);
+        bodyMat.metalness = skin.metalness;
+        bodyMat.roughness = skin.roughness;
+
+        underglow.color.setHex(skin.neon);
+        neonStripMat.color.setHex(skin.neon);
+        underglow.intensity = 10 + Math.min(state.rebirths * 2, 12);
+    }
+
+    function updateUI() {
+        const rate = 10 + (state.broLvl - 1) * 5;
+        const mult = getGoldMultiplier();
+        const currentSkin = getSkinByRebirth(state.rebirths);
+        const nextSkin = getSkinByRebirth(state.rebirths + 1);
+
+        document.getElementById('gold-val').innerText = Math.floor(state.gold).toLocaleString('ru-RU');
+        document.getElementById('cash-val').innerText = Math.floor(state.cash).toLocaleString('ru-RU') + ' $';
+        document.getElementById('modal-cash').innerText = Math.floor(state.cash).toLocaleString('ru-RU') + ' $';
+        document.getElementById('rate-val').innerText = rate;
+        document.getElementById('mult-val').innerText = formatMult(mult);
+        document.getElementById('rebirth-count').innerText = state.rebirths;
+        document.getElementById('car-skin-name').innerText = currentSkin.name;
+        document.getElementById('next-skin-name').innerText = nextSkin.name;
+        document.getElementById('next-mult').innerText = formatMult(mult + 0.5);
+
+        document.getElementById('lvl-scanner').innerText = state.scannerLvl;
+        document.getElementById('lvl-magnet').innerText = state.magnetLvl;
+        document.getElementById('lvl-miner').innerText = state.minerLvl;
+        document.getElementById('lvl-bro').innerText = state.broLvl;
+
+        const items = [
+            { id: 'buy-scanner', lvl: state.scannerLvl, cost: getCost('scanner') },
+            { id: 'buy-magnet', lvl: state.magnetLvl, cost: getCost('magnet') },
+            { id: 'buy-miner', lvl: state.minerLvl, cost: getCost('miner') },
+            { id: 'buy-bro', lvl: state.broLvl, cost: getCost('bro') }
+        ];
+
+        items.forEach(it => {
+            const btn = document.getElementById(it.id);
+            if (it.lvl >= MAX_LVL) {
+                btn.innerText = 'МАКС (20)';
+                btn.disabled = true;
+            } else {
+                btn.innerText = it.cost.toLocaleString('ru-RU') + ' $';
+                btn.disabled = state.cash < it.cost;
+            }
+        });
+
+        const allMaxed = state.scannerLvl >= MAX_LVL &&
+                         state.magnetLvl >= MAX_LVL &&
+                         state.minerLvl >= MAX_LVL &&
+                         state.broLvl >= MAX_LVL;
+
+        const rebirthBtn = document.getElementById('rebirth-btn');
+        if (allMaxed) {
+            rebirthBtn.disabled = false;
+            rebirthBtn.innerText = `🔮 ПЕРЕРОДИТЬСЯ (${formatMult(mult)} ➔ ${formatMult(mult + 0.5)})`;
+        } else {
+            rebirthBtn.disabled = true;
+            rebirthBtn.innerText = 'Нужен 20 ур. всех приборов';
+        }
+    }
+
+    // Обмен голды у Коч Братана
+    document.getElementById('exchange-btn').addEventListener('click', () => {
+        const wholeGold = Math.floor(state.gold);
+        if (wholeGold <= 0) {
+            showToast('Коч Братан: «Бро, сначала насобирай голды на трассе!»');
+            return;
+        }
+        const rate = 10 + (state.broLvl - 1) * 5;
+        const earned = wholeGold * rate;
+        state.gold -= wholeGold;
+        state.cash += earned;
+        showToast(`Коч Братан обменял ${wholeGold.toLocaleString('ru-RU')} голды на ${earned.toLocaleString('ru-RU')} $! 💪`);
+        saveGame();
+        updateUI();
+    });
+
+    // Магазин приборов
+    const modal = document.getElementById('modal');
+    document.getElementById('open-shop').addEventListener('click', () => {
+        updateUI();
+        modal.style.display = 'flex';
+    });
+    document.getElementById('close-modal').addEventListener('click', () => {
+        modal.style.display = 'none';
+    });
+
+    document.getElementById('buy-scanner').addEventListener('click', () => {
+        const c = getCost('scanner');
+        if (state.scannerLvl < MAX_LVL && state.cash >= c) {
+            state.cash -= c;
+            state.scannerLvl++;
+            saveGame();
+            updateUI();
+        }
+    });
+    document.getElementById('buy-magnet').addEventListener('click', () => {
+        const c = getCost('magnet');
+        if (state.magnetLvl < MAX_LVL && state.cash >= c) {
+            state.cash -= c;
+            state.magnetLvl++;
+            saveGame();
+            updateUI();
+        }
+    });
+    document.getElementById('buy-miner').addEventListener('click', () => {
+        const c = getCost('miner');
+        if (state.minerLvl < MAX_LVL && state.cash >= c) {
+            state.cash -= c;
+            state.minerLvl++;
+            saveGame();
+            updateUI();
+        }
+    });
+    document.getElementById('buy-bro').addEventListener('click', () => {
+        const c = getCost('bro');
+        if (state.broLvl < MAX_LVL && state.cash >= c) {
+            state.cash -= c;
+            state.broLvl++;
+            saveGame();
+            updateUI();
+        }
+    });
+
+    // Перерождение
+    document.getElementById('rebirth-btn').addEventListener('click', () => {
+        if (state.scannerLvl >= MAX_LVL && state.magnetLvl >= MAX_LVL &&
+            state.minerLvl >= MAX_LVL && state.broLvl >= MAX_LVL) {
+            state.rebirths++;
+            state.gold = 0;
+            state.cash = 0;
+            state.scannerLvl = 1;
+            state.magnetLvl = 1;
+            state.minerLvl = 0;
+            state.broLvl = 1;
+            saveGame();
+            applyCarAppearance();
+            updateUI();
+            modal.style.display = 'none';
+            const skin = getSkinByRebirth(state.rebirths);
+            showToast(`🔮 ПЕРЕРОЖДЕНИЕ! Множитель ${formatMult(getGoldMultiplier())} и тачка ${skin.name}!`);
+        }
+    });
+
+    // Ручное сохранение
+    document.getElementById('manual-save-btn').addEventListener('click', () => {
+        saveGame(true);
+    });
+
+    // Полный сброс игры (начать заново)
+    let resetConfirmStep = false;
+    let resetTimer = null;
+    const resetBtn = document.getElementById('reset-game-btn');
+
+    resetBtn.addEventListener('click', () => {
+        if (!resetConfirmStep) {
+            resetConfirmStep = true;
+            resetBtn.innerText = '⚠️ Точно сбросить?';
+            clearTimeout(resetTimer);
+            resetTimer = setTimeout(() => {
+                resetConfirmStep = false;
+                resetBtn.innerText = '🗑️ Начать заново';
+            }, 3000);
+            return;
+        }
+
+        // Выполняем полный сброс
+        resetConfirmStep = false;
+        resetBtn.innerText = '🗑️ Начать заново';
+        state = { ...defaultState };
+        try {
+            localStorage.removeItem(SAVE_KEY);
+        } catch (e) {}
+        saveGame();
+        applyCarAppearance();
+        updateUI();
+        car.position.x = 0;
+        speed = 0.8;
+        modal.style.display = 'none';
+        showToast('🔄 Игра сброшена! Начинаем с чистого листа.');
+    });
+
+    // Пассивный авто-майнер
+    setInterval(() => {
+        if (state.minerLvl > 0) {
+            state.gold += (state.minerLvl * 0.5) * getGoldMultiplier();
+            saveGame();
+            updateUI();
+        }
+    }, 1000);
+
+    // Золотые слитки на трассе
+    const goldBars = [];
+    const goldGeo = new THREE.OctahedronGeometry(0.85, 0);
+    const goldMat = new THREE.MeshStandardMaterial({
+        color: 0xffd700,
+        emissive: 0xffaa00,
+        emissiveIntensity: 0.6,
+        metalness: 1,
+        roughness: 0.1
+    });
+
+    function spawnGoldBar(zPos) {
+        const bar = new THREE.Mesh(goldGeo, goldMat);
+        bar.position.set((Math.random() - 0.5) * 20, 1.1, zPos);
+        scene.add(bar);
+        goldBars.push(bar);
+    }
+
+    for (let z = -40; z > -420; z -= 24) {
+        spawnGoldBar(z);
+    }
+
+    // Управление
+    const controls = { left: false, right: false, gas: false, brake: false };
+
+    window.addEventListener('keydown', e => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || k === 'ц' || k === 'arrowup') controls.gas = true;
+        if (k === 's' || k === 'ы' || k === 'arrowdown') controls.brake = true;
+        if (k === 'a' || k === 'ф' || k === 'arrowleft') controls.left = true;
+        if (k === 'd' || k === 'в' || k === 'arrowright') controls.right = true;
+    });
+
+    window.addEventListener('keyup', e => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || k === 'ц' || k === 'arrowup') controls.gas = false;
+        if (k === 's' || k === 'ы' || k === 'arrowdown') controls.brake = false;
+        if (k === 'a' || k === 'ф' || k === 'arrowleft') controls.left = false;
+        if (k === 'd' || k === 'в' || k === 'arrowright') controls.right = false;
+    });
+
+    function bindTouch(id, action) {
+        const el = document.getElementById(id);
+        const start = (e) => { e.preventDefault(); controls[action] = true; el.classList.add('pressed'); };
+        const end = (e) => { e.preventDefault(); controls[action] = false; el.classList.remove('pressed'); };
+        el.addEventListener('touchstart', start, { passive: false });
+        el.addEventListener('touchend', end);
+        el.addEventListener('touchcancel', end);
+        el.addEventListener('mousedown', start);
+        el.addEventListener('mouseup', end);
+        el.addEventListener('mouseleave', end);
+    }
+
+    bindTouch('btn-left', 'left');
+    bindTouch('btn-right', 'right');
+    bindTouch('btn-gas', 'gas');
+    bindTouch('btn-brake', 'brake');
+
+    // Игровой цикл
+    let speed = 0.8;
+    let onlineBase = 11111000000000;
+    let rainbowHue = 0;
+
+    applyCarAppearance();
+    updateUI();
+
+    function animate() {
+        requestAnimationFrame(animate);
+
+        const currentSkin = getSkinByRebirth(state.rebirths);
+        if (currentSkin.rainbow) {
+            rainbowHue = (rainbowHue + 0.004) % 1;
+            bodyMat.color.setHSL(rainbowHue, 1, 0.5);
+            bodyMat.emissive.setHSL(rainbowHue, 1, 0.15);
+            const neonHue = (rainbowHue + 0.5) % 1;
+            underglow.color.setHSL(neonHue, 1, 0.5);
+            neonStripMat.color.setHSL(neonHue, 1, 0.5);
+        }
+
+        if (controls.gas) speed = Math.min(speed + 0.03, 2.5);
+        else if (controls.brake) speed = Math.max(speed - 0.04, 0.2);
+        else speed = THREE.MathUtils.lerp(speed, 0.9, 0.02);
+
+        if (controls.left) {
+            car.position.x = Math.max(car.position.x - 0.17, -11);
+            car.rotation.z = THREE.MathUtils.lerp(car.rotation.z, 0.08, 0.15);
+        } else if (controls.right) {
+            car.position.x = Math.min(car.position.x + 0.17, 11);
+            car.rotation.z = THREE.MathUtils.lerp(car.rotation.z, -0.08, 0.15);
+        } else {
+            car.rotation.z = THREE.MathUtils.lerp(car.rotation.z, 0, 0.15);
+        }
+
+        buildings.forEach(b => {
+            b.position.z += speed;
+            if (b.position.z > 50) b.position.z = -450;
+        });
+
+        const magnetRadius = 2.2 + (state.magnetLvl - 1) * 1.1;
+        goldBars.forEach(bar => {
+            bar.position.z += speed;
+            bar.rotation.y += 0.05;
+
+            const dx = car.position.x - bar.position.x;
+            const dz = car.position.z - bar.position.z;
+            const dist = Math.hypot(dx, dz);
+
+            if (dist < magnetRadius && bar.position.z < 5) {
+                bar.position.x += dx * 0.14;
+                bar.position.z += dz * 0.14;
+            }
+
+            if (dist < 2.2) {
+                state.gold += state.scannerLvl * getGoldMultiplier();
+                saveGame();
+                updateUI();
+                bar.position.z = -380 - Math.random() * 60;
+                bar.position.x = (Math.random() - 0.5) * 20;
+            } else if (bar.position.z > 20) {
+                bar.position.z = -380 - Math.random() * 60;
+                bar.position.x = (Math.random() - 0.5) * 20;
+            }
+        });
+
+        camera.position.set(car.position.x * 0.6, 3.2, 8 + speed * 1.2);
+        camera.lookAt(car.position.x, 1.2, -15);
+
+        onlineBase += Math.floor(Math.random() * 5000);
+        document.getElementById('online').innerText = onlineBase.toLocaleString('ru-RU');
+
+        composer.render();
+    }
+
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        composer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+</script>
+</body>
+</html>
