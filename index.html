@@ -23,6 +23,7 @@
         .gold-txt { color: #ffd700; font-weight: bold; }
         .cash-txt { color: #4dff88; font-weight: bold; }
         .rebirth-txt { color: #ff66ff; font-weight: bold; }
+        .speed-txt { color: #ff9933; font-weight: bold; }
 
         /* Кнопки справа вверху */
         #top-actions {
@@ -146,6 +147,8 @@
     <h1>GTA VI: Vice City</h1>
     <div class="stat">🟡 Голда: <span class="gold-txt" id="gold-val">0</span></div>
     <div class="stat">💵 Бабки: <span class="cash-txt" id="cash-val">0 $</span></div>
+    <div class="stat">⚡ Скорость: <span class="speed-txt" id="speed-val">110 км/ч</span></div>
+    <div class="stat">🛣️ Пробег: <span class="badge" id="dist-val">0 м</span></div>
     <div class="stat">🔮 Множитель: <span class="rebirth-txt" id="mult-val">X1</span> (Перерожд.: <span id="rebirth-count">0</span>)</div>
     <div class="stat">🏎️ Тачка: <span class="badge" id="car-skin-name">Vice Crimson</span></div>
     <div class="stat">🟢 Онлайн: <span class="badge" id="online">11 111 000 000 000</span></div>
@@ -265,6 +268,7 @@
     const defaultState = {
         gold: 0,
         cash: 0,
+        distanceMeters: 0,
         scannerLvl: 1,
         magnetLvl: 1,
         minerLvl: 0,
@@ -305,6 +309,13 @@
 
     function formatMult(val) {
         return 'X' + Number(val.toFixed(1)).toString().replace('.', ',');
+    }
+
+    function formatDistance(meters) {
+        if (meters < 1000) {
+            return Math.floor(meters) + ' м';
+        }
+        return (meters / 1000).toFixed(2).replace('.', ',') + ' км';
     }
 
     function showToast(text) {
@@ -439,6 +450,7 @@
 
         document.getElementById('gold-val').innerText = Math.floor(state.gold).toLocaleString('ru-RU');
         document.getElementById('cash-val').innerText = Math.floor(state.cash).toLocaleString('ru-RU') + ' $';
+        document.getElementById('dist-val').innerText = formatDistance(state.distanceMeters);
         document.getElementById('modal-cash').innerText = Math.floor(state.cash).toLocaleString('ru-RU') + ' $';
         document.getElementById('rate-val').innerText = rate;
         document.getElementById('mult-val').innerText = formatMult(mult);
@@ -590,7 +602,6 @@
             return;
         }
 
-        // Выполняем полный сброс
         resetConfirmStep = false;
         resetBtn.innerText = '🗑️ Начать заново';
         state = { ...defaultState };
@@ -606,13 +617,13 @@
         showToast('🔄 Игра сброшена! Начинаем с чистого листа.');
     });
 
-    // Пассивный авто-майнер
+    // Пассивный авто-майнер + автосохранение пробега раз в секунду
     setInterval(() => {
         if (state.minerLvl > 0) {
             state.gold += (state.minerLvl * 0.5) * getGoldMultiplier();
-            saveGame();
             updateUI();
         }
+        saveGame();
     }, 1000);
 
     // Золотые слитки на трассе
@@ -698,6 +709,14 @@
         else if (controls.brake) speed = Math.max(speed - 0.04, 0.2);
         else speed = THREE.MathUtils.lerp(speed, 0.9, 0.02);
 
+        // Расчёт скорости в км/ч (от ~28 км/ч на тормозе до 345 км/ч на полном газу)
+        const kmh = Math.round(speed * 138);
+        document.getElementById('speed-val').innerText = kmh + ' км/ч';
+
+        // Расчёт пройденного расстояния в метрах и километрах
+        state.distanceMeters += speed * 0.65;
+        document.getElementById('dist-val').innerText = formatDistance(state.distanceMeters);
+
         if (controls.left) {
             car.position.x = Math.max(car.position.x - 0.17, -11);
             car.rotation.z = THREE.MathUtils.lerp(car.rotation.z, 0.08, 0.15);
@@ -759,3 +778,4 @@
 </script>
 </body>
 </html>
+ 
