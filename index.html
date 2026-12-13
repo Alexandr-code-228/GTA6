@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>GTA VI — Vice City: Коч Братан & Перерождение</title>
+    <title>GTA VI — Vice City: Торговец & Перерождение</title>
     <style>
         body {
             margin: 0; overflow: hidden; background: #000;
@@ -156,7 +156,7 @@
 </div>
 
 <div id="top-actions">
-    <button class="action-btn" id="exchange-btn">💪 Сдать голду Коч Братан'у<br><small>(1 Голда = <span id="rate-val">10</span> $)</small></button>
+    <button class="action-btn" id="exchange-btn">💰 Сдать голду торговцу<br><small>(1 Голда = <span id="rate-val">10</span> $)</small></button>
     <button class="action-btn shop" id="open-shop">🔧 Приборы / Сохранение</button>
 </div>
 
@@ -194,7 +194,7 @@
 
         <div class="item">
             <div class="item-info">
-                <div class="item-title">🤝 Уважение Коч Братана (Ур. <span id="lvl-bro">1</span>/20)</div>
+                <div class="item-title">🤝 Уважение торговца (Ур. <span id="lvl-bro">1</span>/20)</div>
                 <div>Выгоднее курс обмена (+5 $ за голду)</div>
             </div>
             <button class="buy-btn" id="buy-bro">150 $</button>
@@ -497,18 +497,18 @@
         }
     }
 
-    // Обмен голды у Коч Братана
+    // Обмен голды у торговца
     document.getElementById('exchange-btn').addEventListener('click', () => {
         const wholeGold = Math.floor(state.gold);
         if (wholeGold <= 0) {
-            showToast('Коч Братан: «Бро, сначала насобирай голды на трассе!»');
+            showToast('Торговец: «Сначала насобирай голды на трассе!»');
             return;
         }
         const rate = 10 + (state.broLvl - 1) * 5;
         const earned = wholeGold * rate;
         state.gold -= wholeGold;
         state.cash += earned;
-        showToast(`Коч Братан обменял ${wholeGold.toLocaleString('ru-RU')} голды на ${earned.toLocaleString('ru-RU')} $! 💪`);
+        showToast(`Торговец обменял ${wholeGold.toLocaleString('ru-RU')} голды на ${earned.toLocaleString('ru-RU')} $! 💰`);
         saveGame();
         updateUI();
     });
@@ -709,11 +709,9 @@
         else if (controls.brake) speed = Math.max(speed - 0.04, 0.2);
         else speed = THREE.MathUtils.lerp(speed, 0.9, 0.02);
 
-        // Расчёт скорости в км/ч (от ~28 км/ч на тормозе до 345 км/ч на полном газу)
         const kmh = Math.round(speed * 138);
         document.getElementById('speed-val').innerText = kmh + ' км/ч';
 
-        // Расчёт пройденного расстояния в метрах и километрах
         state.distanceMeters += speed * 0.65;
         document.getElementById('dist-val').innerText = formatDistance(state.distanceMeters);
 
@@ -778,4 +776,3 @@
 </script>
 </body>
 </html>
- 
